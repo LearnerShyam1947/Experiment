@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Bookings - Admin Panel</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+  <link rel="stylesheet" href="/css/admin.css">
+  <style>
+    .booking-status {
+      display: inline-block;
+      padding: 0.375rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-pending {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+
+    .status-confirmed {
+      background-color: #d4edda;
+      color: #155724;
+    }
+
+    .status-cancelled {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+
+    .filter-bar {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      margin-bottom: 2rem;
+    }
+
+    .search-input {
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 0.625rem 0.875rem;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
+    }
+
+    .stat-box {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-number {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #667eea;
+    }
+
+    .stat-label {
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <%- include('./partials/sidebar.ejs', { active: 'bookings' }) %>
+
+  <div class="main-content">
+    <%- include('./partials/header.ejs', { title: 'Manage Bookings' }) %>
+
+    <div class="content-wrapper">
+
+      <!-- STATISTICS -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+          <div class="stat-box">
+            <div class="stat-number" id="totalBookings">-</div>
+            <div class="stat-label">Total Enquiries</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="stat-box">
+            <div class="stat-number" id="pendingBookings">-</div>
+            <div class="stat-label">Pending</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="stat-box">
+            <div class="stat-number" id="confirmedBookings">-</div>
+            <div class="stat-label">Confirmed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="filter-bar">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <input type="text" class="search-input w-100" id="searchInput" placeholder="Search by name or email...">
+          </div>
+          <div class="col-12 col-md-3">
+            <select class="form-select" id="statusFilter">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3">
+            <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">Reset Filters</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKINGS TABLE CARD -->
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title">Booking Enquiries</h5>
+        </div>
+
+        <div class="card-body">
+
+          <div id="loadingState" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+          </div>
+
+          <div id="emptyState" class="empty-state" style="display: none;">
+            <svg fill="currentColor" viewBox="0 0 16 16">
+              <path d="M3 2.5a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0v.006c0 .07 0 .27-.038.494H15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 14.5V7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h2.038A2.968 2.968 0 0 1 3 2.506V2.5zm1.068.5H7v-.5a1.5 1.5 0 1 0-3 0c0 .085.002.274.045.43a.522.522 0 0 0 .023.07zM9 3h2.932a.56.56 0 0 0 .023-.07c.043-.156.045-.345.045-.43a1.5 1.5 0 0 0-3 0V3zM1 4v2h6V4H1zm8 0v2h6V4H9zm5 3H9v8h4.5a.5.5 0 0 0 .5-.5V7zm-7 8V7H2v7.5a.5.5 0 0 0 .5.5H7z"/>
+            </svg>
+            <h3>No Bookings Found</h3>
+            <p>No booking enquiries matching your filters</p>
+          </div>
+
+          <div id="tableContainer" style="display: none;">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Guest Name</th>
+                    <th>Email</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Room Type</th>
+                    <th>Status</th>
+                    <th style="width: 120px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsTableBody">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOOKING DETAILS MODAL -->
+  <div class="modal fade" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Booking Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="bookingDetails"></div>
+        </div>
+        <div class="modal-footer">
+          <div id="statusUpdateSection">
+            <select class="form-select" id="statusSelect" style="width: auto; display: inline-block; margin-right: 10px;">
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="updateBookingStatus()">Update Status</button>
+          </div>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin-auth.js"></script>
+  <script>
+    let bookings = [];
+    let filteredBookings = [];
+    const modal = new bootstrap.Modal(document.getElementById('bookingModal'));
+    let selectedBookingId = null;
+
+    async function loadBookings() {
+      try {
+        const response = await fetch('/api/v1/bookings', {
+          headers: getAuthHeaders()
+        });
+        const data = await response.json();
+
+        bookings = data.data || [];
+        filteredBookings = bookings;
+
+        document.getElementById('loadingState').style.display = 'none';
+        updateStatistics();
+        renderTable();
+
+      } catch (error) {
+        console.error('Error loading bookings:', error);
+        showToast('Failed to load bookings', 'danger');
+      }
+    }
+
+    function updateStatistics() {
+      const total = bookings.length;
+      const pending = bookings.filter(b => b.status === 'pending').length;
+      const confirmed = bookings.filter(b => b.status === 'confirmed').length;
+
+      document.getElementById('totalBookings').textContent = total;
+      document.getElementById('pendingBookings').textContent = pending;
+      document.getElementById('confirmedBookings').textContent = confirmed;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('bookingsTableBody');
+
+      if (filteredBookings.length === 0) {
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('tableContainer').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('tableContainer').style.display = 'block';
+
+      tbody.innerHTML = filteredBookings.map(booking => `
+        <tr>
+          <td><strong>${booking.username}</strong></td>
+          <td>${booking.userEmail}</td>
+          <td>${new Date(booking.startDate).toLocaleDateString()}</td>
+          <td>${new Date(booking.endDate).toLocaleDateString()}</td>
+          <td>${booking.typeOfRoom || '-'}</td>
+          <td>
+            <span class="booking-status status-${booking.status}">
+              ${booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+            </span>
+          </td>
+          <td>
+            <button class="btn-icon btn-edit" onclick="viewBooking('${booking._id}')" title="View Details">
+              <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
+              </svg>
+            </button>
+            <button class="btn-icon btn-delete" onclick="deleteBooking('${booking._id}')" title="Delete">
+              <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/>
+                <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function viewBooking(id) {
+      const booking = bookings.find(b => b._id === id);
+      if (!booking) return;
+
+      selectedBookingId = id;
+      document.getElementById('statusSelect').value = booking.status;
+
+      const details = `
+        <div class="row mb-3">
+          <div class="col-12 col-md-6">
+            <p><strong>Full Name:</strong> ${booking.username}</p>
+            <p><strong>Email:</strong> ${booking.userEmail}</p>
+            <p><strong>Phone:</strong> ${booking.userPhoneNumber}</p>
+            <p><strong>Address:</strong> ${booking.userAddress || '-'}</p>
+          </div>
+          <div class="col-12 col-md-6">
+            <p><strong>Room Type:</strong> ${booking.typeOfRoom || '-'}</p>
+            <p><strong>Check-In:</strong> ${new Date(booking.startDate).toLocaleDateString()}</p>
+            <p><strong>Check-Out:</strong> ${new Date(booking.endDate).toLocaleDateString()}</p>
+            <p><strong>Number of Guests:</strong> ${booking.noOfPersons || '-'}</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12">
+            <p><strong>Special Requests:</strong></p>
+            <p>${booking.description || 'None'}</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('bookingDetails').innerHTML = details;
+      modal.show();
+    }
+
+    async function updateBookingStatus() {
+      if (!selectedBookingId) return;
+
+      const newStatus = document.getElementById('statusSelect').value;
+
+      try {
+        const response = await fetch(`/api/v1/bookings/${selectedBookingId}`, {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ status: newStatus })
+        });
+
+        if (response.ok) {
+          showToast('Booking status updated successfully', 'success');
+          modal.hide();
+          loadBookings();
+        } else {
+          const error = await response.json();
+          showToast(error.error || 'Update failed', 'danger');
+        }
+      } catch (error) {
+        console.error('Error updating booking:', error);
+        showToast('An error occurred', 'danger');
+      }
+    }
+
+    async function deleteBooking(id) {
+      if (!confirm('Are you sure you want to delete this booking?')) return;
+
+      try {
+        const response = await fetch(`/api/v1/bookings/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+
+        if (response.ok) {
+          showToast('Booking deleted successfully', 'success');
+          loadBookings();
+        } else {
+          const error = await response.json();
+          showToast(error.error || 'Delete failed', 'danger');
+        }
+      } catch (error) {
+        console.error('Error deleting booking:', error);
+        showToast('An error occurred', 'danger');
+      }
+    }
+
+    function filterBookings() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      filteredBookings = bookings.filter(booking => {
+        const matchesSearch = booking.username.toLowerCase().includes(searchTerm) ||
+                            booking.userEmail.toLowerCase().includes(searchTerm);
+        const matchesStatus = !statusFilter || booking.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+      });
+
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = '';
+      filteredBookings = bookings;
+      renderTable();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', filterBookings);
+    document.getElementById('statusFilter').addEventListener('change', filterBookings);
+
+    loadBookings();
+  </script>
+
+</body>
+</html>

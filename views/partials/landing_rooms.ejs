@@ -1,0 +1,114 @@
+<!-- ================= ROOMS PREVIEW SECTION ================= -->
+<section id="rooms" class="py-5 bg-light">
+  <div class="container">
+
+    <div class="text-center mb-4">
+      <h2 class="fw-bold">Our Rooms</h2>
+      <p class="text-muted">
+        Designed for comfort, convenience, and peaceful stays
+      </p>
+    </div>
+
+    <div class="position-relative">
+
+      <div id="roomsCarousel"
+           class="carousel slide"
+           data-bs-touch="true"
+           data-bs-interval="false">
+
+        <div class="carousel-inner" id="roomsCarouselInner"></div>
+      </div>
+
+      <!-- Controls -->
+      <button class="carousel-control-prev rooms-arrow"
+              type="button"
+              data-bs-target="#roomsCarousel"
+              data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+      </button>
+
+      <button class="carousel-control-next rooms-arrow"
+              type="button"
+              data-bs-target="#roomsCarousel"
+              data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+      </button>
+
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="/rooms" class="btn btn-outline-primary btn-lg me-2">
+        View All Rooms
+      </a>
+      <a href="/booking" class="btn btn-warning btn-lg" style="color: white;">
+        Book Now
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<script>
+(function () {
+  const rooms =JSON.parse('<%- JSON.stringify(data) %>');
+  const inner = document.getElementById('roomsCarouselInner');
+  let carouselInstance = null;
+
+  function buildCarousel() {
+    inner.innerHTML = '';
+
+    let itemsPerSlide = 1;
+    const w = window.innerWidth;
+
+    if (w >= 992) itemsPerSlide = 3;
+    else if (w >= 768) itemsPerSlide = 2;
+
+    for (let i = 0; i < rooms.length; i += itemsPerSlide) {
+      const slideItems = rooms.slice(i, i + itemsPerSlide);
+      const active = i === 0 ? 'active' : '';
+
+      const colClass =
+        itemsPerSlide === 3 ? 'col-lg-4' :
+        itemsPerSlide === 2 ? 'col-md-6' :
+        'col-12';
+
+      const cards = slideItems.map(room => `
+        <div class="${colClass}">
+          <div class="card h-100 shadow-sm">
+            <img src="${room.imageUrl}" class="card-img-top" alt="${room.alt}">
+            <div class="card-body">
+              <h5 class="fw-semibold">${room.name}</h5>
+              <p class="text-muted mb-0">${room.content}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      inner.insertAdjacentHTML('beforeend', `
+        <div class="carousel-item ${active}">
+          <div class="row g-4 justify-content-center">
+            ${cards}
+          </div>
+        </div>
+      `);
+    }
+
+    const el = document.getElementById('roomsCarousel');
+    if (carouselInstance) carouselInstance.dispose();
+    carouselInstance = new bootstrap.Carousel(el, {
+      touch: true,
+      interval: false,
+      ride: false
+    });
+  }
+
+  buildCarousel();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(buildCarousel, 300);
+  });
+})();
+</script>
+<!-- =============== END ROOMS PREVIEW SECTION =============== -->
